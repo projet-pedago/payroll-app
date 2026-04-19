@@ -57,7 +57,58 @@ payroll-app/
 
 ---
 
-## 2. Prérequis <a name="prerequis"></a>
+## 2. Authentification Auth0 <a name="auth0"></a>
+
+### 🔐 Configuration Auth0
+
+L'application utilise **Auth0** pour une authentification sécurisée et moderne.
+
+#### Étapes de configuration :
+
+1. **Créer un compte Auth0** :
+   - Aller sur [auth0.com](https://auth0.com)
+   - Créer un compte gratuit
+
+2. **Créer une application** :
+   - Dashboard Auth0 > Applications > Create Application
+   - Type : `Single Page Application`
+   - Name : `PayRollFlow`
+
+3. **Configurer l'application** :
+   - **Domain** : Copier le domaine (ex: `dev-abc123.auth0.com`)
+   - **Client ID** : Copier le Client ID
+   - **Allowed Callback URLs** : `http://localhost:3000, http://localhost:8080`
+   - **Allowed Logout URLs** : `http://localhost:3000, http://localhost:8080`
+   - **Allowed Web Origins** : `http://localhost:3000, http://localhost:8080`
+
+4. **Variables d'environnement** :
+   ```bash
+   # Copier le fichier d'exemple
+   cp .env.example .env
+
+   # Éditer .env avec vos valeurs Auth0
+   VITE_AUTH0_DOMAIN=dev-abc123.auth0.com
+   VITE_AUTH0_CLIENT_ID=your-client-id-here
+   VITE_AUTH0_AUDIENCE=https://api.payroll-app.com
+   ```
+
+#### 🔑 Fonctionnalités Auth0 activées :
+- ✅ **Connexion sociale** : Google, GitHub, Facebook
+- ✅ **Authentification multi-facteurs (MFA)**
+- ✅ **Gestion des utilisateurs**
+- ✅ **JWT sécurisé**
+- ✅ **Protection CSRF**
+- ✅ **Sessions persistantes**
+
+#### 🛡️ Sécurité :
+- **OAuth 2.0** + **OpenID Connect**
+- **Tokens JWT** signés
+- **Refresh tokens** automatiques
+- **Protection contre les attaques XSS/CSRF**
+
+---
+
+## 3. Prérequis <a name="prerequis"></a>
 
 - **Docker Desktop** installé et lancé
 - **Node.js 20+** (seulement si tu lances sans Docker)
@@ -517,17 +568,33 @@ Variables d'environnement locales. En Docker, elles sont définies directement d
 
 ## 10. Comptes de test <a name="comptes"></a>
 
-Créés par le seed :
+### 🔐 Avec Auth0 (nouveau système)
 
-| Username | Password | Rôle | Accès |
-|----------|----------|------|-------|
-| admin | admin123 | admin | Tout (CRUD, bulletins, stats) |
-| sarah.j | password123 | employee | Lecture seule |
-| m.chen | password123 | employee | Lecture seule |
-| emily.r | password123 | employee | Lecture seule |
-| david.k | password123 | employee | Lecture seule |
-| j.taylor | password123 | employee | Lecture seule |
-| r.wilson | password123 | employee | Lecture seule |
+**Plus de comptes statiques !** Auth0 gère dynamiquement les utilisateurs.
+
+#### Comment tester :
+
+1. **Se connecter avec Auth0** :
+   - Cliquer sur "🔐 Se connecter avec Auth0"
+   - Choisir un fournisseur (Google, GitHub, email)
+   - Auth0 crée automatiquement un compte
+
+2. **Rôles utilisateur** :
+   - **Admin** : Utilisateurs avec `role: "admin"` dans Auth0
+   - **Employee** : Tous les autres utilisateurs
+   - **HR** : Utilisateurs avec `role: "hr"` dans Auth0
+
+3. **Configuration des rôles dans Auth0** :
+   - Aller dans Auth0 Dashboard > User Management > Users
+   - Sélectionner un utilisateur
+   - Ajouter dans "app_metadata" : `{"role": "admin"}`
+
+#### 🧪 Comptes de test recommandés :
+- Créer des comptes avec différents emails
+- Assigner des rôles via Auth0 Dashboard
+- Tester les permissions (admin vs employee)
+
+**Note :** Le backend utilise encore la base de données pour certains rôles, mais Auth0 prend le dessus pour l'authentification principale.
 
 ---
 
@@ -673,6 +740,51 @@ node prisma/seed.js
 ```dockerfile
 RUN apk add --no-cache netcat-openbsd
 ```
+
+---
+
+### ❌ Auth0 — Invalid redirect URI
+**Cause :** L'URL de callback dans Auth0 ne correspond pas à l'URL de l'application.
+**Solution :**
+1. Aller dans Auth0 Dashboard > Applications > Your App > Settings
+2. Dans "Allowed Callback URLs", ajouter : `http://localhost:3000`
+3. Dans "Allowed Logout URLs", ajouter : `http://localhost:3000`
+4. Sauvegarder et redémarrer l'application
+
+---
+
+### ❌ Auth0 — Domain not found
+**Cause :** Le domaine Auth0 dans `.env` est incorrect.
+**Solution :**
+1. Vérifier dans Auth0 Dashboard > Applications > Your App > Settings > Domain
+2. Copier le domaine exact (ex: `dev-abc123.auth0.com`)
+3. Mettre à jour `VITE_AUTH0_DOMAIN` dans `.env`
+
+---
+
+### ❌ Auth0 — Client ID invalid
+**Cause :** Le Client ID dans `.env` ne correspond pas.
+**Solution :**
+1. Copier le Client ID depuis Auth0 Dashboard
+2. Mettre à jour `VITE_AUTH0_CLIENT_ID` dans `.env`
+
+---
+
+### ❌ Auth0 — Boucle de redirection infinie
+**Cause :** Problème de configuration des URLs autorisées.
+**Solution :**
+1. Vérifier que l'URL actuelle est dans "Allowed Callback URLs"
+2. Vider le cache du navigateur (`Ctrl+Shift+R`)
+3. Redémarrer l'application
+
+---
+
+### ❌ Auth0 — Access token undefined
+**Cause :** L'audience API n'est pas configurée correctement.
+**Solution :**
+1. Dans Auth0 Dashboard > APIs, créer une API si nécessaire
+2. Copier l'identifier (ex: `https://api.payroll-app.com`)
+3. Mettre à jour `VITE_AUTH0_AUDIENCE` dans `.env`
 
 ---
 

@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { useAuth } from './context/AuthContext';
 import PrivateRoute from './PrivateRoute';
 import Login from './pages/Login.tsx';
 import Dashboard from './pages/Dashboard.tsx';
@@ -97,7 +97,45 @@ const Sidebar = () => {
 };
 
 const AppLayout = () => {
-  const { user } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
+
+  // Afficher un écran de chargement pendant l'initialisation Auth0
+  if (isLoading) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        background: '#f4f6f9',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}>
+        <div style={{ fontSize: 18, color: '#1a237e', marginBottom: 16 }}>
+          🔐 Initialisation Auth0...
+        </div>
+        <div style={{
+          width: 40,
+          height: 40,
+          border: '4px solid #e8ecf0',
+          borderTop: '4px solid #1a237e',
+          borderRadius: '50%',
+          animation: 'spin 1s linear infinite'
+        }}></div>
+        <style>{`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
+  // Rediriger vers le dashboard si authentifié
+  if (isAuthenticated && !user) {
+    return <Navigate to="/dashboard" />;
+  }
+
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
       {user && <Sidebar />}
@@ -108,7 +146,7 @@ const AppLayout = () => {
             <Route path="/login"      element={<Login />} />
             <Route path="/dashboard"  element={<PrivateRoute><Dashboard /></PrivateRoute>} />
             <Route path="/employees"  element={<PrivateRoute><Employees /></PrivateRoute>} />
-            <Route path="*"           element={<Navigate to="/login" />} />
+            <Route path="*"           element={<Navigate to={isAuthenticated ? "/dashboard" : "/login"} />} />
           </Routes>
         </main>
       </div>
@@ -139,9 +177,5 @@ const Topbar = () => {
 };
 
 export default function App() {
-  return (
-    <AuthProvider>
-      <AppLayout />
-    </AuthProvider>
-  );
+  return <AppLayout />;
 }
