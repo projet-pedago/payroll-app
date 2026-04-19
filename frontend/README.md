@@ -23,35 +23,36 @@ payroll-app/
 ├── docker-compose.yml
 ├── backend/
 │   ├── Dockerfile
+│   ├── entrypoint.sh          ← ✨ NOUVEAU : Automatisation seed + migrations
 │   ├── package.json
-│   ├── .env
+│   ├── .env                   ← Variables d'environnement (non commité)
 │   ├── prisma/
-│   │   ├── schema.prisma       ← Schéma de la base de données
-│   │   └── seed.js             ← Données de test initiales
+│   │   ├── schema.prisma      ← Schéma de la base de données
+│   │   └── seed.js            ← Données de test initiales
 │   └── src/
-│       └── server.js           ← Serveur Express + toutes les routes API
+│       └── server.js          ← Serveur Express + toutes les routes API
 └── frontend/
     ├── Dockerfile
-    ├── nginx.conf
+    ├── nginx.conf             ← ✨ NOUVEAU : Configuration Nginx pour SPA
     ├── index.html
     ├── package.json
     └── src/
-        ├── main.tsx            ← Point d'entrée React + BrowserRouter
-        ├── App.tsx             ← Layout principal + Sidebar + routing
-        ├── index.css           ← Reset CSS global (supprime le fond noir)
-        ├── App.css             ← Vide (styles gérés en inline JSX)
-        ├── vite-env.d.ts       ← Déclaration types Vite (fix TS2882)
-        ├── PrivateRoute.tsx    ← Protection des routes authentifiées
+        ├── main.tsx           ← Point d'entrée React + BrowserRouter
+        ├── App.tsx            ← Layout principal + Sidebar + routing
+        ├── index.css          ← Reset CSS global (supprime le fond noir)
+        ├── App.css            ← Vide (styles gérés en inline JSX)
+        ├── vite-env.d.ts      ← Déclaration types Vite (fix TS2882)
+        ├── PrivateRoute.tsx   ← Protection des routes authentifiées
         ├── context/
         │   └── AuthContext.tsx ← Gestion auth JWT + login/logout
         ├── services/
-        │   └── api.ts          ← Instance axios + intercepteurs JWT
+        │   └── api.ts         ← Instance axios + intercepteurs JWT
         ├── types/
-        │   └── index.ts        ← Interfaces TypeScript (User, Employee)
+        │   └── index.ts       ← Interfaces TypeScript (User, Employee)
         └── pages/
-            ├── Login.tsx       ← Page de connexion (appel API réel)
-            ├── Dashboard.tsx   ← Tableau de bord avec stats et graphiques
-            └── Employees.tsx   ← Gestion des employés + table + filtres
+            ├── Login.tsx      ← Page de connexion (appel API réel)
+            ├── Dashboard.tsx  ← Tableau de bord avec stats et graphiques
+            └── Employees.tsx  ← Gestion des employés + table + filtres
 ```
 
 ---
@@ -76,7 +77,8 @@ payroll-app/
 #### Dans `backend/`
 | Fichier | Description |
 |---------|-------------|
-| `Dockerfile` | Build du container backend |
+| `Dockerfile` | Build du container backend avec entrypoint automatisé |
+| `entrypoint.sh` | ✨ Script d'initialisation (migrations + seed auto) |
 | `package.json` | Dépendances Node.js |
 | `.env` | Variables d'environnement (ne pas commiter) |
 
@@ -84,7 +86,14 @@ payroll-app/
 | Fichier | Description |
 |---------|-------------|
 | `schema.prisma` | Schéma PostgreSQL (User, Employee, Payslip) |
-| `seed.js` | Script de peuplement de la base |
+| `seed.js` | Script de peuplement automatique de la base |
+
+#### Dans `frontend/`
+| Fichier | Description |
+|---------|-------------|
+| `Dockerfile` | Build du container frontend |
+| `nginx.conf` | ✨ Configuration Nginx pour SPA React |
+| `package.json` | Dépendances Node.js |
 
 #### Dans `backend/src/`
 | Fichier | Description |
@@ -117,35 +126,63 @@ PORT=5000
 
 ## 4. Lancement avec Docker <a name="docker"></a>
 
-### Première fois — build complet
+### 🚀 Démarrage automatisé complet
 
 ```bash
 # À la racine du projet
 docker-compose up --build
 ```
 
-Ce que Docker fait dans l'ordre :
-1. Télécharge l'image **PostgreSQL 16**
-2. Build le container **backend** (installe les deps, génère le client Prisma)
-3. Build le container **frontend** (compile React avec Vite, sert avec Nginx)
-4. Démarre PostgreSQL → attend le healthcheck `pg_isready`
-5. Démarre le backend → applique les migrations Prisma automatiquement
-6. Démarre le frontend → attend que le backend réponde
+**Ce que fait Docker automatiquement :**
+1. Télécharge **PostgreSQL 16**
+2. Build le container **backend** avec entrypoint automatisé
+3. Build le container **frontend** avec nginx configuré
+4. Démarre PostgreSQL → attend le healthcheck
+5. Démarre le backend → **migrations + seed automatiques**
+6. Démarre le frontend → sert l'app React
 
-### Seed initial (une seule fois, après le premier `up --build`)
-
-```bash
-# Dans un deuxième terminal
-docker-compose exec backend node prisma/seed.js
-```
-
-Le seed crée tous les utilisateurs et les données de test en base.
-**Sans seed, impossible de se connecter** (la table User est vide).
+**✅ Plus besoin de lancer le seed manuellement !** L'entrypoint.sh s'en charge automatiquement.
 
 ### Lancement normal (après le premier build)
 
 ```bash
 docker-compose up
+```
+
+### Arrêter les containers
+
+```bash
+docker-compose down
+```
+
+### Arrêter ET supprimer les données PostgreSQL
+
+```bash
+docker-compose down -v
+```
+> ⚠️ Le `-v` supprime le volume PostgreSQL — toutes les données sont perdues.
+> Tu devras attendre que Docker relance automatiquement le seed.
+
+### Voir les logs en temps réel
+
+```bash
+docker-compose logs -f
+docker-compose logs -f backend   # seulement le backend
+docker-compose logs -f postgres  # seulement postgres
+```
+
+### Vérifier que tout tourne
+
+```bash
+docker-compose ps
+```
+
+Résultat attendu :
+```
+NAME                STATUS
+payroll-postgres    Up (healthy)
+payroll-backend     Up (healthy)
+payroll-frontend    Up
 ```
 
 ### Arrêter les containers
@@ -185,7 +222,30 @@ payroll-frontend    Up
 ```
 
 ---
+## 4.1 Automatisation Docker <a name="automatisation"></a>
 
+### ✨ Nouveautés d'automatisation
+
+#### `backend/entrypoint.sh`
+Script d'initialisation automatique qui :
+1. **Attend PostgreSQL** : Boucle jusqu'à ce que la DB soit accessible
+2. **Applique les migrations** : `npx prisma migrate deploy`
+3. **Lance le seed** : `node prisma/seed.js`
+4. **Démarre l'application** : `node src/server.js`
+
+**Avantages :**
+- ✅ Seed automatique à chaque démarrage
+- ✅ Plus de commande manuelle `docker-compose exec backend node prisma/seed.js`
+- ✅ Démarrage fiable même si PostgreSQL met du temps à s'initialiser
+- ✅ Parfait pour le développement et le déploiement
+
+#### `frontend/nginx.conf`
+Configuration Nginx optimisée pour SPA React :
+- Sert `index.html` pour toutes les routes (SPA routing)
+- Cache les assets statiques (CSS, JS, images)
+- Health check endpoint `/health`
+
+---
 ## 5. Lancement sans Docker (dev local) <a name="local"></a>
 
 Si tu veux modifier le code et voir les changements en direct :
@@ -539,6 +599,68 @@ RUN apk add --no-cache openssl wget
 
 ---
 
+### ❌ ERR_NAME_NOT_RESOLVED — backend:5000/api/login
+**Cause :** Le frontend appelait `backend:5000` (nom du service Docker) au lieu de `localhost:5000` (accessible depuis le navigateur).
+**Solution :** Modifier `frontend/src/services/api.ts` :
+```ts
+baseURL: 'http://localhost:5000/api'
+```
+
+---
+
+### ❌ net::ERR_CONNECTION_REFUSED — localhost:5000
+**Cause :** Le backend n'était pas démarré ou le port 5000 n'était pas exposé.
+**Solution :** Vérifier avec `docker-compose ps` que le backend est `Up (healthy)`.
+
+---
+
+### ❌ Module '/app/prisma/seed.js' not found
+**Cause :** Le fichier seed était nommé `send.js` au lieu de `seed.js`.
+**Solution :** Renommer `backend/prisma/send.js` → `backend/prisma/seed.js` et rebuild.
+
+---
+
+### ❌ Empty nginx.conf — page blanche
+**Cause :** Le fichier `frontend/nginx.conf` était vide, Nginx ne savait pas servir l'app React.
+**Solution :** Ajouter la configuration SPA dans `nginx.conf` :
+```nginx
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+---
+
+### ❌ Database connection failed — Connection refused
+**Cause :** L'entrypoint.sh essaie de se connecter à PostgreSQL avant qu'il soit prêt.
+**Solution :** Le script inclut déjà une boucle d'attente :
+```bash
+while ! nc -z postgres 5432; do sleep 1; done
+```
+Attendre que Docker affiche `payroll-postgres Up (healthy)`.
+
+### ❌ Seed fails — Table does not exist
+**Cause :** Les migrations n'ont pas été appliquées avant le seed.
+**Solution :** L'entrypoint.sh applique les migrations **avant** le seed :
+```bash
+npx prisma migrate deploy
+node prisma/seed.js
+```
+
+### ❌ netcat not found in Alpine
+**Cause :** L'image `node:20-alpine` n'a pas `nc` (netcat) installé.
+**Solution :** Ajouter dans le Dockerfile :
+```dockerfile
+RUN apk add --no-cache netcat-openbsd
+```
+
+---
+
 ## 12. Migration vers la production <a name="prod"></a>
 
 Le schéma Prisma est déjà en PostgreSQL, donc **aucun changement de provider**.
@@ -582,20 +704,31 @@ C'est tout. Pas de modification de code, pas de changement de provider. Seule l'
 ## Résumé des commandes essentielles
 
 ```bash
-# Démarrer tout
+# 🚀 Démarrage complet automatisé (migrations + seed inclus)
 docker-compose up --build
 
-# Seed (première fois seulement)
-docker-compose exec backend node prisma/seed.js
+# Démarrage rapide (après le premier build)
+docker-compose up
 
-# Arrêter
+# Arrêter tout
 docker-compose down
 
-# Voir les logs
-docker-compose logs -f
+# Arrêter + supprimer les données
+docker-compose down -v
 
-# Accès
+# Logs en temps réel
+docker-compose logs -f
+docker-compose logs -f backend
+
+# Vérifier l'état des services
+docker-compose ps
+
+# Accès aux services
 # Frontend  → http://localhost
 # API       → http://localhost:5000/api/health
-# PostgreSQL → localhost:5432
+# PostgreSQL → localhost:5432 (user: payroll_user, pass: payroll_pass)
+
+# ✨ Plus besoin de seed manuel !
+# Le script entrypoint.sh s'en charge automatiquement
+```
 ```
