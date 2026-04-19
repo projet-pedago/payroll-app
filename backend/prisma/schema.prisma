@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  username  String    @unique
+  password  String
+  role      String    @default("employee")
+  createdAt DateTime  @default(now())
+
+  employee  Employee?
+}
+
+model Employee {
+  id         Int       @id @default(autoincrement())
+  name       String
+  email      String    @unique
+  position   String
+  department String
+  salary     Float
+  status     String    @default("Active")
+  joinDate   DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  userId     Int?      @unique
+  user       User?     @relation(fields: [userId], references: [id])
+  payslips   Payslip[]
+}
+
+model Payslip {
+  id          Int      @id @default(autoincrement())
+  month       Int
+  year        Int
+  grossSalary Float
+  netSalary   Float
+  taxes       Float
+  bonus       Float    @default(0)
+  status      String   @default("draft")
+  generatedAt DateTime @default(now())
+
+  employeeId  Int
+  employee    Employee @relation(fields: [employeeId], references: [id])
+}
