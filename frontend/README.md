@@ -337,6 +337,21 @@ npx prisma migrate deploy
 | Username | payroll_user |
 | Password | payroll_pass |
 
+### Interface web Adminer
+Adminer est une interface web légère incluse dans Docker pour gérer PostgreSQL :
+- **URL** : http://localhost:8081
+- **Système** : PostgreSQL
+- **Serveur** : postgres (nom du service Docker)
+- **Utilisateur** : payroll_user
+- **Mot de passe** : payroll_pass
+- **Base de données** : payroll_db
+
+**Avantages d'Adminer :**
+- ✅ Léger et rapide
+- ✅ Interface moderne
+- ✅ Pas de configuration complexe
+- ✅ Accessible directement dans le navigateur
+
 ---
 
 ## 7. API Endpoints <a name="api"></a>
@@ -724,9 +739,10 @@ docker-compose logs -f backend
 docker-compose ps
 
 # Accès aux services
-# Frontend  → http://localhost
-# API       → http://localhost:5000/api/health
-# PostgreSQL → localhost:5432 (user: payroll_user, pass: payroll_pass)
+# Frontend    → http://localhost
+# API         → http://localhost:5000/api/health
+# Adminer     → http://localhost:8081 (interface graphique PostgreSQL)
+# PostgreSQL  → localhost:5432 (user: payroll_user, pass: payroll_pass)
 
 # ✨ Plus besoin de seed manuel !
 # Le script entrypoint.sh s'en charge automatiquement

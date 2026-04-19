@@ -48,8 +48,16 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+
+  # ── Adminer — Interface graphique PostgreSQL ──
+  adminer:
+    image: adminer:latest
+    container_name: payroll-adminer
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
     depends_on:
-      backend:
+      postgres:
         condition: service_healthy
 
 volumes:
